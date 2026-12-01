@@ -7,8 +7,12 @@ then export the whole thing as a single `.glb`.
 Everything runs client side with [three.js](https://threejs.org). No build step, no server,
 no dependencies to install — `index.html` is the app.
 
-**Live:** <https://aetheriabuzz-dev.github.io/buzala-studio/> — pushed to by
-`.github/workflows/pages.yml` on every commit to `main`.
+**Live:** <https://aetheriabuzz-dev.github.io/buzala-studio/> — served from the `gh-pages`
+branch, which `.github/workflows/pages.yml` rewrites on every commit to `main`.
+
+Pages has to be switched on once for the repository: **Settings → Pages → Source:
+Deploy from a branch → Branch: `gh-pages` / (root) → Save**. A workflow token cannot do
+that step itself; only the repository's owner can.
 
 ## What V2 does
 
