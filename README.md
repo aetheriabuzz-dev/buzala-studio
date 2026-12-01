@@ -7,6 +7,9 @@ then export the whole thing as a single `.glb`.
 Everything runs client side with [three.js](https://threejs.org). No build step, no server,
 no dependencies to install — `index.html` is the app.
 
+**Live:** <https://aetheriabuzz-dev.github.io/buzala-studio/> — pushed to by
+`.github/workflows/pages.yml` on every commit to `main`.
+
 ## What V2 does
 
 | Area | What you get |
