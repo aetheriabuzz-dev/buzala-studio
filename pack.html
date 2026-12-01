@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Buzala — download the project</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(1200px 600px at 20% -10%, #16203a, #080b12 70%);
+    color: #dbe4f2;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 520px;
+    padding: 26px;
+    border: 1px solid #222a3c;
+    border-radius: 16px;
+    background: #0f1219;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #22d3ee, #7c5cff);
+    font-weight: 800; color: #080b12; font-size: 15px;
+  }
+  .name { font-weight: 700; letter-spacing: .18em; font-size: 12px; }
+  .tag { font-size: 11px; color: #78879e; }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: #a9b6ca; font-size: 13px; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    margin: 4px 0 14px;
+    border: 0;
+    border-radius: 11px;
+    text-align: center;
+    text-decoration: none;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: #7c5cff;
+    cursor: pointer;
+  }
+  .btn[hidden] { display: none; }
+  .btn.busy { background: #2a3350; color: #9aa8bd; cursor: default; }
+  ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid #1b2232; }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid #1b2232;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #8c9bb0;
+  }
+  li b { color: #dbe4f2; font-weight: 500; }
+  .note { margin-top: 14px; font-size: 12px; color: #78879e; }
+  .err { color: #f87171; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="logo">B</div>
+    <div>
+      <div class="name">BUZALA</div>
+      <div class="tag">open world studio · V2</div>
+    </div>
+  </div>
+
+  <h1>Download the project</h1>
+  <p>Every source file, straight from this site, packed into one zip. Nothing to install afterwards — unzip it and open <b>index.html</b>.</p>
+
+  <button id="save" class="btn busy" type="button" disabled>Collecting files…</button>
+  <p id="status" class="note">Reading the files…</p>
+
+  <ul id="list"></ul>
+
+  <p class="note" id="tip">If the download does not start in this browser, open this page in Safari or Chrome and tap the button again.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  // The app itself. pack.html is the tool, not part of what it hands out.
+  const FILES = [
+    'index.html',
+    'styles.css',
+    'README.md',
+    'src/main.js',
+    'src/ui.js',
+    'src/world.js',
+    'src/terrain.js',
+    'src/viewport.js',
+    'src/play.js',
+    'src/npc.js',
+    'src/io.js',
+  ];
+
+  const FOLDER = 'buzala-v2';
+
+  const button = document.getElementById('save');
+  const status = document.getElementById('status');
+  const list = document.getElementById('list');
+
+  function row(name, size) {
+    const li = document.createElement('li');
+    const left = document.createElement('b');
+    left.textContent = name;
+    const right = document.createElement('span');
+    right.textContent = size;
+    li.append(left, right);
+    list.appendChild(li);
+  }
+
+  function kb(bytes) {
+    return bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB';
+  }
+
+  function fail(message) {
+    status.className = 'note err';
+    status.textContent = message;
+    button.className = 'btn';
+    button.disabled = false;
+    button.textContent = 'Try again';
+  }
+
+  async function build() {
+    button.disabled = true;
+    button.className = 'btn busy';
+    button.textContent = 'Collecting files…';
+    status.className = 'note';
+    status.textContent = 'Reading the files…';
+    list.textContent = '';
+
+    try {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('The zip library could not be loaded — check the connection and reload.');
+      }
+
+      const zip = new JSZip();
+      const folder = zip.folder(FOLDER);
+
+      for (const path of FILES) {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error(path + ' — HTTP ' + response.status);
+
+        const text = await response.text();
+        folder.file(path, text);
+        row(path, kb(text.length));
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      const url = URL.createObjectURL(blob);
+
+      button.className = 'btn';
+      button.disabled = false;
+      button.textContent = 'Download ' + FOLDER + '.zip';
+      button.onclick = function () {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = FOLDER + '.zip';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      };
+
+      status.textContent = FILES.length + ' files · ' + kb(blob.size) + ' zipped · ready to download';
+
+      // A first tap usually comes straight from the page load; do not auto-click,
+      // some browsers block it silently and the user would see nothing happen.
+    } catch (err) {
+      fail(String(err && err.message ? err.message : err));
+    }
+  }
+
+  button.onclick = build;
+  build();
+})();
+</script>
+</body>
+</html>

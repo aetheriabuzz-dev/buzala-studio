@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Buzala — Open World Studio</title>
+<meta name="description" content="Buzala is a browser-based open world game builder. Sculpt terrain, import rigged GLB characters, place props, play-test in third person and export a GLB for Unreal, Unity or Godot." />
+<link rel="stylesheet" href="styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div class="brand-text">
+        <span class="brand-name">BUZALA</span>
+        <span class="brand-tag">open world studio</span>
+      </div>
+      <span class="chip">V2</span>
+    </div>
+
+    <input id="project-name" class="project-name" value="Untitled World" spellcheck="false" aria-label="Project name" />
+
+    <div class="tool-group" id="tools" role="group" aria-label="Transform tools">
+      <button class="tool is-active" data-tool="select" title="Select (Q)">Select</button>
+      <button class="tool" data-tool="translate" title="Move (W)">Move</button>
+      <button class="tool" data-tool="rotate" title="Rotate (E)">Rotate</button>
+      <button class="tool" data-tool="scale" title="Scale (R)">Scale</button>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-panel-left" class="btn ghost mobile-only" title="World tools">Tools</button>
+      <button id="btn-panel-right" class="btn ghost mobile-only" title="Outliner">Scene</button>
+      <button id="btn-new" class="btn ghost desk-only">New</button>
+      <button id="btn-open" class="btn ghost desk-only" title="Open a .buzala project">Open</button>
+      <button id="btn-save" class="btn ghost desk-only" title="Download the project file">Save</button>
+      <button id="btn-export" class="btn ghost desk-only" title="Export the whole world as one .glb">Export GLB</button>
+      <button id="btn-play" class="btn primary">Play</button>
+      <button id="btn-help" class="btn icon" title="Shortcuts">?</button>
+    </div>
+    <input id="file-open" type="file" accept=".buzala,.json,application/json" hidden />
+  </header>
+
+  <aside id="left-panel" class="panel">
+    <nav class="tabs" id="left-tabs">
+      <button class="tab is-active" data-tab="world">World</button>
+      <button class="tab" data-tab="sculpt">Sculpt</button>
+      <button class="tab" data-tab="assets">Assets</button>
+      <button class="tab" data-tab="env">Sky</button>
+    </nav>
+
+    <div class="tab-body">
+
+      <section class="pane is-active" data-pane="world">
+        <h3>Primitives</h3>
+        <div class="palette" id="palette">
+          <button class="pal-item" data-kind="block"><span class="pal-glyph g-block"></span>Block</button>
+          <button class="pal-item" data-kind="platform"><span class="pal-glyph g-platform"></span>Platform</button>
+          <button class="pal-item" data-kind="wall"><span class="pal-glyph g-wall"></span>Wall</button>
+          <button class="pal-item" data-kind="cylinder"><span class="pal-glyph g-cylinder"></span>Column</button>
+          <button class="pal-item" data-kind="cone"><span class="pal-glyph g-cone"></span>Spire</button>
+          <button class="pal-item" data-kind="sphere"><span class="pal-glyph g-sphere"></span>Sphere</button>
+          <button class="pal-item" data-kind="torus"><span class="pal-glyph g-torus"></span>Ring</button>
+          <button class="pal-item" data-kind="spawner-npc"><span class="pal-glyph g-spawner-npc"></span>NPC Spawner</button>
+          <button class="pal-item" data-kind="spawner-prop"><span class="pal-glyph g-spawner-prop"></span>Prop Spawner</button>
+        </div>
+        <p class="hint">Pick a shape, then click the ground to drop it. Press <kbd>Esc</kbd> to stop placing.</p>
+        <button id="btn-add-centre" class="btn wide ghost">Add at view centre</button>
+
+        <h3>When you press Play</h3>
+        <p class="hint">NPC spawners release wanderers that roam the terrain and scatter from gunfire. Prop spawners scatter boxes. Nothing is simulated until you press Play — the editor stays cheap.</p>
+
+        <div class="mobile-only-block">
+          <h3>Transform</h3>
+          <div class="seg">
+            <button class="seg-item is-active" data-tool="select">Select</button>
+            <button class="seg-item" data-tool="translate">Move</button>
+            <button class="seg-item" data-tool="rotate">Rotate</button>
+            <button class="seg-item" data-tool="scale">Scale</button>
+          </div>
+        </div>
+
+        <h3>Placement</h3>
+        <label class="check"><input type="checkbox" id="opt-stick" checked /><span>Keep the brush active after dropping</span></label>
+
+        <h3>Project</h3>
+        <div class="mobile-only-block">
+          <label class="field"><span>Name</span><input type="text" id="p-name" value="Untitled World" spellcheck="false" /></label>
+          <button id="p-new" class="btn wide ghost">New world</button>
+          <button id="p-open" class="btn wide ghost">Open project</button>
+          <button id="p-save" class="btn wide ghost">Save project</button>
+          <button id="p-export" class="btn wide ghost">Export GLB</button>
+        </div>
+        <button id="btn-export-heightmap" class="btn wide">Export heightmap PNG</button>
+        <button id="btn-clear" class="btn wide danger">Clear every object</button>
+      </section>
+
+      <section class="pane" data-pane="sculpt">
+        <h3>Terrain size</h3>
+        <label class="field"><span>Width</span><input type="number" id="terrain-size" min="80" max="2000" step="20" /></label>
+        <label class="field"><span>Resolution</span><input type="number" id="terrain-segments" min="32" max="256" step="16" /></label>
+        <label class="field"><span>Height</span><input type="number" id="terrain-amplitude" min="4" max="200" step="2" /></label>
+        <label class="field"><span>Seed</span><input type="number" id="terrain-seed" step="1" /></label>
+        <button id="btn-regenerate" class="btn wide primary">Generate new landscape</button>
+        <p class="hint">Changing width or resolution rebuilds the whole landscape.</p>
+
+        <h3>Brush</h3>
+        <div class="seg" id="sculpt-modes">
+          <button class="seg-item is-active" data-sculpt="raise">Raise</button>
+          <button class="seg-item" data-sculpt="lower">Lower</button>
+          <button class="seg-item" data-sculpt="smooth">Smooth</button>
+          <button class="seg-item" data-sculpt="flatten">Flatten</button>
+        </div>
+        <button id="sculpt-toggle" class="btn wide">Start sculpting</button>
+        <label class="field"><span>Radius</span><input type="range" id="brush-radius" min="3" max="90" step="1" value="22" /><i id="brush-radius-val">22</i></label>
+        <label class="field"><span>Strength</span><input type="range" id="brush-strength" min="0.1" max="4" step="0.1" value="1.2" /><i id="brush-strength-val">1.2</i></label>
+        <p class="hint">While sculpting, left-drag paints. Right-drag orbits the camera.</p>
+      </section>
+
+      <section class="pane" data-pane="assets">
+        <h3>Import</h3>
+        <div class="dropzone" id="drop-zone">
+          <strong>Drop .glb files here</strong>
+          <span>or</span>
+          <button id="btn-import" class="btn wide">Choose files</button>
+          <input id="file-import" type="file" accept=".glb,.gltf" multiple hidden />
+        </div>
+        <p class="hint">Rigged characters with animations are supported. Textures embedded in the .glb come along for free.</p>
+
+        <h3>Library <span id="asset-count" class="count">0</span></h3>
+        <div id="asset-list" class="asset-list">
+          <p class="empty">No assets yet.</p>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="env">
+        <h3>Time of day</h3>
+        <label class="field"><span>Clock</span><input type="range" id="env-time" min="0" max="24" step="0.05" /><i id="env-time-val">09:30</i></label>
+        <label class="check"><input type="checkbox" id="env-cycle" /><span>Day-night cycle</span></label>
+        <label class="field"><span>Cycle speed</span><input type="range" id="env-cyclespeed" min="0.02" max="2" step="0.02" /><i id="env-cyclespeed-val"></i></label>
+
+        <h3>Atmosphere</h3>
+        <label class="field"><span>Day sky</span><input type="color" id="env-sky" /></label>
+        <label class="field"><span>Ambient</span><input type="range" id="env-ambient" min="0" max="2.5" step="0.05" /><i id="env-ambient-val"></i></label>
+        <label class="field"><span>Haze</span><input type="range" id="env-fog" min="0" max="1" step="0.01" /><i id="env-fog-val"></i></label>
+
+        <h3>View</h3>
+        <label class="check"><input type="checkbox" id="env-grid" checked /><span>Ground grid</span></label>
+        <label class="check"><input type="checkbox" id="env-shadows" checked /><span>Sun shadows</span></label>
+      </section>
+
+    </div>
+  </aside>
+
+  <main id="viewport">
+    <div id="drop-veil" class="hidden"><span>Drop .glb / .gltf to import</span></div>
+    <div id="hud" class="hidden">
+      <div class="crosshair"></div>
+      <div class="hud-bar">
+        <span class="hud-item"><em>WASD</em> move</span>
+        <span class="hud-item"><em>Space</em> jump</span>
+        <span class="hud-item"><em>Shift</em> sprint</span>
+        <span class="hud-item"><em>Click</em> fire</span>
+        <span class="hud-item"><em>Esc</em> exit</span>
+        <span class="hud-item hud-stat">NPCs <b id="hud-npcs">0</b></span>
+        <span class="hud-item hud-stat">Hits <b id="hud-hits">0</b></span>
+        <span class="hud-item hud-stat">Speed <b id="hud-speed">0</b></span>
+      </div>
+      <div class="touch-controls">
+        <div class="stick" id="stick"><div class="stick-knob" id="stick-knob"></div></div>
+        <div class="touch-buttons">
+          <button class="touch-btn" id="btn-jump">Jump</button>
+          <button class="touch-btn fire" id="btn-fire">Fire</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside id="right-panel" class="panel">
+    <section class="rblock">
+      <h3>Outliner <span id="outliner-count" class="count">0</span></h3>
+      <div id="outliner" class="outliner"><p class="empty">Nothing in the world yet.</p></div>
+    </section>
+    <section class="rblock grow">
+      <h3>Inspector</h3>
+      <div id="inspector" class="inspector"><p class="empty">Select an object in the viewport or the outliner.</p></div>
+    </section>
+  </aside>
+
+  <footer id="statusbar">
+    <span id="stat-mode">Ready</span>
+    <span id="stat-objects">0 objects</span>
+    <span id="stat-fps">-- fps</span>
+    <span id="stat-time">09:30</span>
+    <span class="spacer"></span>
+    <span id="stat-hint">Left-drag orbit · Scroll zoom · Right-drag pan</span>
+  </footer>
+
+</div>
+
+<div id="scrim"></div>
+<div id="toasts" class="toasts"></div>
+
+<div id="help-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Buzala V2 · quick reference</h2>
+    <div class="help-grid">
+      <div><kbd>Q</kbd></div><div>Select tool</div>
+      <div><kbd>W</kbd></div><div>Move gizmo</div>
+      <div><kbd>E</kbd></div><div>Rotate gizmo</div>
+      <div><kbd>R</kbd></div><div>Scale gizmo</div>
+      <div><kbd>F</kbd></div><div>Frame the selection</div>
+      <div><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>D</kbd></div><div>Duplicate the selection</div>
+      <div><kbd>Del</kbd></div><div>Delete the selection</div>
+      <div><kbd>Esc</kbd></div><div>Cancel brush / exit play mode</div>
+      <div><kbd>Space</kbd></div><div>Start or stop play mode</div>
+    </div>
+    <h3>Living worlds</h3>
+    <p class="modal-text">Drop an <strong>NPC Spawner</strong> to seed a crowd that wanders the terrain, steps around your buildings and runs from gunfire. Point one at an imported rigged character and every NPC wears it. A <strong>Prop Spawner</strong> scatters boxes instead. In the <strong>Sky</strong> tab, drag the clock or switch on the day-night cycle to move the sun, warm the horizon and bring out the stars.</p>
+    <h3>Getting a world out of Buzala</h3>
+    <p class="modal-text">Save writes a <code>.buzala</code> project file you can reopen later. Export GLB bakes the terrain and every object into one binary glTF — drag it straight into Unreal, Unity or Blender. Export heightmap PNG gives you a 16-bit-friendly grayscale map for terrain tools that want one.</p>
+    <button id="help-close" class="btn primary wide">Got it</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
